@@ -7,7 +7,7 @@ Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volati
 | 1 | Get and clean the data from Upstox | Done |
 | 2 | Average of close-to-close, Parkinson and Garman-Klass volatility | Done |
 | 3 | GARCH(1,1) forecast, using that average as input | Done |
-| 4 | Backtest the straddle strategy, with costs | Next |
+| 4 | Backtest the straddle strategy, with costs | Development period done; final test not run |
 
 ## Method
 For each day a new trade is possible:
@@ -35,6 +35,19 @@ Scored against the volatility of the following 21 sessions, 10 Jan 2014 to 27 Au
 | **GARCH, daily returns (main)** | **7.49** | **+1.17** | **0.346** |
 | Last 21 days' volatility, no model | 8.27 | +0.01 | 0.360 |
 
+## Backtest, development period
+1 Oct 2024 to 25 May 2026, 77 trades, one lot, after brokerage, taxes and 0.5% slippage per order. Results are in index points per unit. The rules were fixed before the first run and are listed in `phase4_backtest.py`. Data from 1 June 2026 is held back for a single final test.
+
+| Strategy | Net points | Win rate | Profit factor | Average per trade (95% range) |
+|---|---|---|---|---|
+| **GARCH, daily returns (main)** | **+97** | 49% | 1.02 | +1 (-43 to +43) |
+| GARCH, monthly returns | +1,070 | 49% | 1.23 | +14 (-29 to +57) |
+| Last 21 days' volatility | -1,607 | 51% | 0.74 | -21 (-65 to +20) |
+| Always sell | +606 | 64% | 1.12 | +8 (-37 to +48) |
+| Always buy | -2,162 | 31% | 0.67 | -28 (-68 to +16) |
+
+**The main strategy does not show an edge.** It roughly breaks even, does worse than always selling, and loses money from four of the five possible starting days. Every range includes zero, so none of these strategies is proven, including the monthly one.
+
 ## Data
 Market data is not included in this repository: it comes from Upstox and may not be ours to redistribute. `straddle_garch/data/clean/DATA_DICTIONARY.md` explains every column, check and known limit. To build the tables with your own Upstox Plus account:
 
@@ -42,5 +55,6 @@ Market data is not included in this repository: it comes from Upstox and may not
     python straddle_garch/phase1_clean_data.py    # no network needed
     python straddle_garch/phase2_volatility.py
     python straddle_garch/phase3_garch.py         # about a minute
+    python straddle_garch/phase4_backtest.py      # development period only
 
 Never commit a token. Files with "token" in the name are ignored by git.
