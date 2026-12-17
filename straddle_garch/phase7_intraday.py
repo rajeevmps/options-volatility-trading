@@ -10,12 +10,22 @@ Rules, fixed before any result was seen:
   Main       garch+stop. The other versions show what each part adds.
   Size       10 lots. Costs: brokerage, taxes and fees from cost_schedule.csv; slippage 0.5% of premium per order,
              at least 0.05, doubled on stop orders
-  Period     1 Oct 2024 to 29 May 2026 only. Later data has not been downloaded.
+  Period     development: 1 Oct 2024 to 29 May 2026
+
+FINAL TEST, fixed and published on 17 Dec 2026 before its data was downloaded:
+  Candidate  sell+garch (no stop), exactly as above. It was chosen after seeing the development results.
+  Period     1 Jun 2026 to 15 Dec 2026, run once
+  Verdict    net points after costs, 10 lots. Zero or less: dropped. Above zero: not proof, next step is paper trading.
+  The other versions are printed for context only and cannot replace the candidate.
+
+  python phase7_intraday.py            development period
+  python phase7_intraday.py --final    final test; refuses to run twice
 
 Reads  data/raw/intraday/, data/clean/nifty_daily.csv, data/volatility_daily.csv
-Writes data/trades_intraday_development.csv   P&L in index points per unit
+Writes data/trades_intraday_<period>.csv   P&L in index points per unit
 """
 import json
+import sys
 from functools import lru_cache
 
 import numpy as np
@@ -33,6 +43,7 @@ LOTS, STOP, SLIPPAGE, TICK = 10, 0.30, 0.005, 0.05
 ENTRY, ENTRY_LATEST, EXIT = "09:20", "09:25", "15:15"
 VARIANTS = {"sell": (False, None), "sell+stop": (False, STOP), "sell+garch": (True, None), "sell+garch+stop": (True, STOP)}
 MAIN = "sell+garch+stop"
+CANDIDATE = "sell+garch"
 
 
 @lru_cache(maxsize=None)
@@ -51,13 +62,13 @@ def day_share(nifty):
     return (day ** 2).mean() / ((day ** 2).mean() + (night ** 2).mean())
 
 
-def load_days():
+def load_days(period="development"):
     """One row per session with entry prices, implied and forecast volatility. Returns the table and skipped sessions."""
     nifty = pd.read_csv(DATA / "clean" / "nifty_daily.csv", parse_dates=["date"], index_col="date")
     average = pd.read_csv(DATA / "volatility_daily.csv", parse_dates=["date"], index_col="date").average
     share, c, rows, skipped = day_share(nifty), nifty.close.to_numpy(), [], []
     lots = {f.stem: json.loads(f.read_text())[0]["lot_size"] for f in (INTRADAY / "contracts").glob("*.json")}
-    for r in plan()[0].itertuples():
+    for r in plan(period)[0].itertuples():
         bars = [{b[0]: b for b in contract_days(r.expiry, r.strike, s).get(r.date, [])} for s in ("CE", "PE")]
         t = next((m for m in sorted(bars[0]) if ENTRY <= m <= ENTRY_LATEST and m in bars[1]), None)
         if t is None:
@@ -124,17 +135,21 @@ def summary(t, sessions):
 
 
 def main():
-    days, skipped = load_days()
+    period = "final" if "--final" in sys.argv[1:] else "development"
+    saved, output = (CANDIDATE if period == "final" else MAIN), DATA / f"trades_intraday_{period}.csv"
+    if period == "final" and output.exists():
+        raise SystemExit("The final test has already been run. Its result stands.")
+    days, skipped = load_days(period)
     print(f"{len(days)} sessions, {days.date.min()} -> {days.date.max()}; skipped, no option prices: {len(skipped)} {skipped[:8]}")
     print(f"IV above forecast on {(days.iv > days.forecast).mean():.0%} of sessions; IV missing: {days.iv.isna().sum()}")
     out = {}
     for name, (garch, stop) in VARIANTS.items():
         t = run(days, garch, stop)
         out[name] = summary(t, len(days))
-        if name == MAIN:
-            t.round(4).to_csv(DATA / "trades_intraday_development.csv", index=False, lineterminator="\n")
+        if name == saved:
+            t.round(4).to_csv(output, index=False, lineterminator="\n")
     out["buy"] = summary(run(days, False, None, side=1), len(days))
-    print(f"\nDevelopment period, {LOTS} lots\n" + pd.DataFrame(out).round(2).to_string())
+    print(f"\n{period} period, {LOTS} lots\n" + pd.DataFrame(out).round(2).to_string())
 
 
 if __name__ == "__main__":
