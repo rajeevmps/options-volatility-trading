@@ -78,7 +78,13 @@ The strategy won 66% of its trades and needed 55% to break even.
 
 ### 6. Law of large numbers: how many trades until we know?
 
-A small number of trades can look good or bad by luck. If the true edge equals the backtest average, about **260 new trades** are needed for an 80% chance of confirming it. If the true edge is 5 points a trade, about 1,900 are needed. The 64 backtest trades don't count, because the rules were developed on that data. (An earlier version of this page said 140, which was too low.)
+A small number of trades can look good or bad by luck. If the true edge equals the backtest average, about **260 new trades** are needed for roughly a 75 to 80% chance of confirming it. If the true edge is 5 points a trade, about 1,900 are needed. The 64 backtest trades don't count, because the rules were developed on that data. (An earlier version of this page said 140, which was too low.)
+
+## Event days
+
+Event days are RBI policy announcements, the Union Budget, general election results and the first session after a US Fed decision. Their dates are known in advance (`event_days.csv`).
+
+The paper trader follows two versions side by side: the original rules, and the same rules without event days. In the backtest, skipping event days removed four trades, all winners worth 485 points. Four trades are too few to say event days are good to trade. Skipping them is a safety choice, not a proven improvement.
 
 ## Two real examples from the backtest
 
@@ -167,6 +173,7 @@ Changing a rule along the way creates a new strategy and restarts the count.
 | `straddle_garch/phase8_ev_strategy.py` | Strikes, probabilities, EV and backtest |
 | `straddle_garch/costs.py`, `cost_schedule.csv` | Brokerage, taxes and fees |
 | `straddle_garch/phase9_improve.py` | Audit and tests of possible improvements; none was kept |
+| `straddle_garch/phase11_expiry_events.py`, `event_days.csv` | Tests of expiry-day volatility and event days |
 | `straddle_garch/phase10_paper.py` | Paper trading of these exact rules; cannot place orders |
 
 This document describes research. It is not investment advice, and nothing in this project places orders.

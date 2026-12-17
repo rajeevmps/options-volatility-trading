@@ -14,10 +14,15 @@ PLAN, fixed on 17 Dec 2026 before the first paper trade. The 64 backtest trades 
   Minimum   5 points a trade; less is not worth the risk
   Reject    after 60, 100, 150 or 200 trades, if the one-sided 90% upper limit of the average is below 5 points;
             or at any time, if the drawdown passes 1,250 points
-  Accept    only at 260 trades, if all hold: average at least 5 points; one-sided 95% lower limit above zero; profit
+  Accept    only at 260 trades, if all hold: average at least 5 points; one-sided 97.5% lower limit above zero; profit
             still positive without the best five trades. Otherwise reject
-  Chance of passing, simulated: about 5% if the true edge is zero, 25% at 5 points, 60% at 10, 81% at 13.6.
+  Chance of passing, simulated: about 2% if the true edge is zero, 17% at 5 points, 49% at 10, 74% at 13.6.
   Any rule change is a new strategy and starts again from zero trades.
+
+NO-EVENTS VERSION, added 17 Dec 2026, also before the first paper trade, at the user's request: the same trades without
+the days in event_days.csv (RBI policy, Budget, general election, session after a US Fed decision). It is reported next
+to the baseline under the same plan. Two versions mean two chances to pass by luck, so both use a 97.5% lower
+limit at 260 trades instead of 95%. Keep event_days.csv up to date: RBI dates after Feb 2027 are not in it.
 """
 import datetime as dt
 import json
@@ -146,6 +151,14 @@ def quotes(keys):
     return out
 
 
+def event_on(today, previous):
+    """Name of today's event, or None. previous: the last session before today."""
+    for r in pd.read_csv(up.HERE / "event_days.csv").itertuples():
+        if (r.session == "same" and r.date == today) or (r.session == "next" and previous <= r.date < today):
+            return r.event
+    return None
+
+
 def closed(day):
     """True if NSE has no normal session on this date."""
     if day.weekday() >= 5:
@@ -165,6 +178,7 @@ def open_day():
     if closed(day):
         raise SystemExit(f"{today}: no normal NSE session")
     update_history(today)
+    event = event_on(today, pd.read_csv(LIVE / "clean" / "nifty_daily.csv").date.iloc[-1])
     con = up.get(f"/v2/option/contract?instrument_key={q(NIFTY)}")
     expiry = min(c["expiry"] for c in con if c["expiry"] >= today)
     con = {(int(c["strike_price"]), c["instrument_type"]): c for c in con if c["expiry"] == expiry}
@@ -201,7 +215,7 @@ def open_day():
     if now().strftime("%H:%M") > ENTRY_LATEST:
         raise SystemExit("too late: the decision was not ready by 09:25")
     rec = {"date": today, "decided_at": str(now()), "expiry": expiry, "left": left, "lot": lot, "spot": spot, "sd": sd, "n_z": len(z),
-           "ev": ev, "trade": trade, "legs": [{"side": s, "z": zz, "strike": k[zz], "key": key[s, zz], "seen": seen[s, zz],
+           "event": event, "ev": ev, "trade": trade, "legs": [{"side": s, "z": zz, "strike": k[zz], "key": key[s, zz], "seen": seen[s, zz],
                                                "entry_quote": book[key[s, zz]]} for s, zz in LEGS]}
     PAPER.mkdir(exist_ok=True)
     with open(file, "x") as f:
@@ -210,6 +224,8 @@ def open_day():
     for name, e in ev.items():
         print(f"  {name:6s} expected value {e['ev']:+.1f} points, chance of profit {e['p_win']:.0%}")
     print(f"  {'PAPER TRADE: ' + trade if trade else 'NO TRADE'}")
+    if event:
+        print(f"  EVENT DAY ({event}): the no-events version does not trade today")
     for s, side, zz in STRUCTURES.get(trade, ()):
         print(f"    {'buy ' if s > 0 else 'sell'} {k[zz]} {side}")
 
@@ -254,7 +270,7 @@ def result(rec):
             px.append(p)
             net -= act * p + order_costs(day, "BUY" if act > 0 else "SELL", p, qty, BROKERAGE)["total"] / qty
         model += sign * (g["out"] - g["fill"]) - leg_cost(day, sign, g["fill"], g["out"], qty)
-    return {"date": rec["date"], "trade": rec["trade"], "ev": rec["ev"][rec["trade"]]["ev"], "net": net, "model_net": model, "all_quotes": complete}
+    return {"date": rec["date"], "trade": rec["trade"], "event": rec["event"] or "", "ev": rec["ev"][rec["trade"]]["ev"], "net": net, "model_net": model, "all_quotes": complete}
 
 
 def verdict(x):
@@ -269,7 +285,7 @@ def verdict(x):
             return f"REJECT at trade {n}: an average of 5 points is out of reach"
         if n == 260:
             y = x[:n]
-            ok = y.mean() >= 5 and y.mean() - 1.6449 * y.std(ddof=1) / n ** .5 > 0 and np.sort(y)[:-5].sum() > 0
+            ok = y.mean() >= 5 and y.mean() - 1.96 * y.std(ddof=1) / n ** .5 > 0 and np.sort(y)[:-5].sum() > 0
             return "ACCEPT: passed at 260 trades" if ok else "REJECT: did not pass at 260 trades"
     return f"UNDECIDED: {len(x)} of 260 trades"
 
@@ -282,7 +298,11 @@ def report():
     if len(t):
         print(t.round(1).to_string(index=False))
         print(f"average {t.net.mean():+.1f} at screen prices, {t.model_net.mean():+.1f} by the backtest's method, {t.ev.mean():+.1f} expected")
-    print("No verdict until every trade is closed" if waiting else verdict(t.net if len(t) else []))
+    if waiting:
+        print("No verdict until every trade is closed")
+        return
+    print("baseline: ", verdict(t.net if len(t) else []))
+    print("no events:", verdict(t.net[t.event == ""] if len(t) else []))
 
 
 if __name__ == "__main__":

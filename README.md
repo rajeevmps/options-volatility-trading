@@ -24,6 +24,7 @@ Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volati
 | 8 | Intraday: z-score strikes, real probabilities, expected value | Development result; needs new data to confirm |
 | 9 | Audit and improvement tests | Done; no change kept |
 | 10 | Paper trading of the frozen Phase 8 rules | Script ready; no live day recorded yet |
+| 11 | Expiry-day volatility; no trades on event days | Done; neither improved the strategy |
 
 ## Method
 For each day a new trade is possible:
@@ -168,8 +169,23 @@ The plan and pass marks were committed before any test was run (`phase9_improve.
 - Risking 1% of a Rs 25 lakh account per trade, instead of 10 lots, cuts the largest drawdown from 14% to 3% of the account, but doesn't improve profit relative to drawdown. It limits risk; it doesn't add edge.
 - Return on margin was not measured: past margin requirements are not available. Maximum loss was used instead.
 
+## Expiry-day volatility and event days
+The plan was committed before the test was run (`phase11_expiry_events.py`). Neither idea improved the strategy.
+
+**SD forecast on 181 expiry days**, July 2023 to December 2026 (lower error is better):
+
+| Forecast | QLIKE error | p after correction | Result |
+|---|---|---|---|
+| Baseline, daily volatility | 0.240 | | |
+| Volatility of past expiry days only | 0.243 | 0.57 | No gain |
+| Baseline plus an expiry-day term | 0.232 | 0.07 | Close, but did not pass |
+
+Between 09:20 and 15:15, expiry days were about as volatile as other days (variance ratio 0.97), so there is little for an expiry-only forecast to add.
+
+**Event days:** RBI policy, Union Budget, general election, and the session after a US Fed decision. Over 64 such days since late 2022, moves were not reliably larger than forecast (p = 0.11); the 2024 election days were the clear exception. Skipping event days took the backtest from +873 points (64 trades) to +388 (60 trades). The four skipped trades all won, which is far too few to conclude that event days are good to trade.
+
 ## Paper trading
-`phase10_paper.py` runs the frozen rules on live prices and records bid and ask, which the backtest lacks. It cannot place orders. Replaying four past days gave the same decisions, expected values and profits as the backtest. The accept and reject rules are fixed in the file.
+`phase10_paper.py` runs the frozen rules on live prices and records bid and ask, which the backtest lacks. It cannot place orders. Replaying four past days gave the same decisions, expected values and profits as the backtest. The accept and reject rules are fixed in the file. A second version that skips event days is tracked alongside, at the user's request.
 
 ## Data
 Market data is not included in this repository: it comes from Upstox and may not be ours to redistribute. `straddle_garch/data/clean/DATA_DICTIONARY.md` explains every column, check and known limit. To build the tables with your own Upstox Plus account:
@@ -186,6 +202,7 @@ Market data is not included in this repository: it comes from Upstox and may not
     python straddle_garch/phase8_day_sd.py --download && python straddle_garch/phase8_day_sd.py
     python straddle_garch/phase8_ev_strategy.py --download && python straddle_garch/phase8_ev_strategy.py
     python straddle_garch/phase9_improve.py --audit        (also --diagnose, --models, --rules, --robust)
+    python straddle_garch/phase11_expiry_events.py
     python straddle_garch/phase10_paper.py open            (start 09:00 to 09:20; close before 15:15; report any time)
 
 Never commit a token. Files with "token" in the name are ignored by git.
