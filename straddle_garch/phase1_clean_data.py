@@ -1,7 +1,7 @@
 """Phase 1, step 2 - turn the raw Upstox files into clean, checked tables. No network needed.
 
 Reads  data/raw/   (written by phase1_get_data.py, never edited)
-Writes data/clean/ nifty_daily.csv, options_eod.csv, atm_straddle_daily.csv, DATA_DICTIONARY.md
+Writes data/clean/ nifty_daily.csv, india_vix_daily.csv, options_eod.csv, atm_straddle_daily.csv, DATA_DICTIONARY.md
 
 Rules: raw data is never changed, rows are flagged instead of silently dropped, and nothing is filled or guessed.
 The script stops with an error if a hard check fails.
@@ -15,7 +15,7 @@ import pandas as pd
 from scipy.optimize import brentq
 from scipy.stats import norm
 
-from phase1_get_data import DATA, HERE, MIN_SESSIONS_LEFT, RAW, load_nifty, make_plan
+from phase1_get_data import DATA, HERE, MIN_SESSIONS_LEFT, RAW, load_index, make_plan
 
 CLEAN = DATA / "clean"
 RISK_FREE = 0.065       # assumption; only discounts over about a month, so it barely affects IV
@@ -32,6 +32,13 @@ SHORT_ASSUMED = [       # Diwali Muhurat and Saturday test sessions before 1-min
 
 def read(f):
     return json.loads(f.read_text())
+
+
+def clean_vix(v):
+    """Upstox has two different candles for three days in 2015. Keep the one whose close is nearest the next day's open."""
+    next_open = v.open.groupby(level=0).first().shift(-1).reindex(v.index)
+    v = v.assign(gap=(v.close - next_open).abs()).reset_index().sort_values(["date", "gap"])
+    return v.drop_duplicates("date").set_index("date").drop(columns="gap")
 
 
 def vwap_closes():
@@ -136,7 +143,7 @@ def straddle_table(plan, o, nifty):
               "put_volume", "lot_size", "iv", "quality"]]
 
 
-def checks(nifty, o, a, method_gap):
+def checks(nifty, vix, o, a, method_gap):
     """Returns (text lines, list of hard failures)."""
     lines, fail = [], []
 
@@ -157,6 +164,9 @@ def checks(nifty, o, a, method_gap):
     hard("NIFTY: weekdays without data since 2023 that are not NSE holidays", len(wk[wk.year >= 2023].difference(hol)))
     info("NIFTY: weekdays without data before 2023 (Upstox has no holiday list for these years)", int((wk.year < 2023).sum()))
     info("NIFTY: short sessions (flagged)", int((nifty.session_type != "full").sum()))
+
+    hard("India VIX: duplicate dates or non-positive closes", int(vix.index.duplicated().sum() + (~(vix.close > 0)).sum()))
+    info("India VIX: NIFTY sessions without a VIX value", len(nifty.index.difference(vix.index)))
 
     hard("Options: duplicate contract-days", int(o.duplicated(["date", "instrument_key"]).sum()))
     hard("Options: missing or non-positive prices", int((~(o[["open", "high", "low", "close"]] > 0)).any(axis=1).sum()))
@@ -194,6 +204,9 @@ Dates are YYYY-MM-DD in IST. Prices are in index points / rupees per unit. IV is
 | date, open, high, low, close | NIFTY 50 index |
 | session_type | `full`; `short` = confirmed with 1-minute data; `short_assumed` = Muhurat or Saturday test session before 2022, length not confirmed |
 
+## india_vix_daily.csv - one row per session
+India VIX open, high, low and close, in percent (13 = 13% a year).
+
 ## options_eod.csv - one row per contract per day (every strike the strategy could hold)
 | Column | Meaning |
 |---|---|
@@ -227,7 +240,8 @@ The strike is nearest to the NIFTY close. The expiry is the nearest monthly with
 
 
 def main():
-    nifty = load_nifty()
+    nifty = load_index("nifty_daily")
+    vix = clean_vix(load_index("india_vix"))
     expiries = read(RAW / "expiries.json")
     plan = make_plan(nifty, expiries)
     nifty["session_type"] = "full"
@@ -236,14 +250,15 @@ def main():
     o, method_gap = options_table(plan)
     o = add_quality(o, nifty)
     a = straddle_table(plan, o, nifty)
-    lines, fail = checks(nifty, o, a, method_gap)
+    lines, fail = checks(nifty, vix, o, a, method_gap)
     print("\n".join(lines))
     if fail:
         raise SystemExit(f"\nHARD CHECKS FAILED, nothing written: {fail}")
 
     CLEAN.mkdir(exist_ok=True)
     files = []
-    for name, df in (("nifty_daily.csv", nifty.reset_index()), ("options_eod.csv", o), ("atm_straddle_daily.csv", a)):
+    for name, df in (("nifty_daily.csv", nifty.reset_index()), ("india_vix_daily.csv", vix.reset_index()),
+                     ("options_eod.csv", o), ("atm_straddle_daily.csv", a)):
         df.to_csv(CLEAN / name, index=False, date_format="%Y-%m-%d", lineterminator="\n")
         files.append(f"| {name} | {len(df)} | `{hashlib.sha256((CLEAN / name).read_bytes()).hexdigest()}` |")
     (CLEAN / "DATA_DICTIONARY.md").write_text(DICTIONARY.format(

@@ -2,6 +2,13 @@
 
 Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volatility (IV), and backtest monthly at-the-money straddles on the difference. Research only: nothing here places orders.
 
+## Summary
+**No tradable edge has been found so far. Do not trade these strategies.**
+- NIFTY options were slightly overpriced (average IV 13.5%, against 12.2% realised during the trades), so selling straddles earned money before costs. Costs used up nearly all of it.
+- The GARCH forecast did not pick better trades than always selling.
+- Selling only while India VIX is falling did not help either, in the backtest or in 14 years of earlier data.
+- All backtest results are for 1 Oct 2024 to 29 May 2026. Data from 1 June 2026 is held back for one final test, which has not been run.
+
 | Phase | Work | Status |
 |---|---|---|
 | 1 | Get and clean the data from Upstox | Done |
@@ -9,6 +16,7 @@ Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volati
 | 3 | GARCH(1,1) forecast, using that average as input | Done |
 | 4 | Backtest the straddle strategy, with costs | Development period done; final test not run |
 | 5 | Same trades, delta-hedged daily with futures | Development period done; final test not run |
+| 6 | Sell only while India VIX is falling | Development period done; final test not run |
 
 ## Method
 For each day a new trade is possible:
@@ -60,7 +68,22 @@ The same 77 trades at 10 lots, hedged at every close with whole NIFTY futures lo
 | Always sell | +1,234 | 1,135 | +99 | +1 (-28 to +27) |
 | Always buy | -1,234 | 1,137 | -2,370 | -31 (-56 to -2) |
 
-**Conclusion so far: no tradable edge.** IV averaged 13.5% against 12.2% realised during the trades, so selling volatility earned a premium before costs, but costs used up nearly all of it. The main GARCH signal lost money from all five possible starting days and did not beat always selling. If trades start one session after the signal, every strategy loses money.
+IV averaged 13.5% against 12.2% realised during the trades, so selling volatility earned a premium before costs, but costs used up nearly all of it. The main GARCH signal lost money from all five possible starting days and did not beat always selling. If trades start one session after the signal, every strategy loses money.
+
+## VIX filter
+Idea from a second course notebook, which sells S&P 500 straddles while VIX is below its 5-day average and exits when it is not. That notebook calculates a stop-loss and a profit target but never applies them, and it ignores costs. Here they are applied, costs are included, and the GARCH condition (IV above forecast) is added. The main version, chosen before the first run, uses all three. Rules are in `phase6_vix_filter.py`.
+
+Development period, 10 lots, net index points per unit after costs:
+
+| Version | Trades | Unhedged | Delta-hedged |
+|---|---|---|---|
+| VIX filter only | 47 | -1,209 | -514 |
+| VIX filter + stops | 53 | -466 | -528 |
+| VIX filter + GARCH | 21 | -1,098 | -184 |
+| **VIX filter + GARCH + stops (main)** | 22 | **-223** | **-73** |
+| Always sell, no filter | 77 | +783 | +99 |
+
+Check on earlier data, 2010 to September 2024: no option prices exist for this period, so the gain from selling is approximated from VIX and NIFTY, in volatility points over 5 sessions. It was 0.53 when VIX was falling and 0.65 when it was not (t = -0.5, no reliable difference). The result does not support doing the opposite either.
 
 ## Data
 Market data is not included in this repository: it comes from Upstox and may not be ours to redistribute. `straddle_garch/data/clean/DATA_DICTIONARY.md` explains every column, check and known limit. To build the tables with your own Upstox Plus account:
@@ -71,5 +94,6 @@ Market data is not included in this repository: it comes from Upstox and may not
     python straddle_garch/phase3_garch.py         # about a minute
     python straddle_garch/phase4_backtest.py      # development period only
     python straddle_garch/phase5_hedged.py        # development period only
+    python straddle_garch/phase6_vix_filter.py    # development period only
 
 Never commit a token. Files with "token" in the name are ignored by git.

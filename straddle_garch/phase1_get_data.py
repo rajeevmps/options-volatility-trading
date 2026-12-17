@@ -24,6 +24,7 @@ DATA = HERE / "data"
 RAW = DATA / "raw"
 API = "https://api.upstox.com"
 NIFTY = "NSE_INDEX|Nifty 50"
+VIX = "NSE_INDEX|India VIX"
 
 STRIKE_STEP = 50
 MIN_SESSIONS_LEFT = 5     # a trade is held about 5 sessions, so roll to the next monthly expiry before that
@@ -93,16 +94,17 @@ def cached(file, path, refresh=False, acc=0):
 
 
 # ---------------------------------------------------------------- pieces
-def fetch_nifty():
+def fetch_indices():
     today = dt.date.today()
     for a, b in (("2010-01-01", "2019-12-31"), ("2020-01-01", str(today))):
-        cached(RAW / f"nifty_daily_from_{a[:4]}.json", f"/v3/historical-candle/{q(NIFTY)}/days/1/{b}/{a}", refresh=True)
+        for name, key in (("nifty_daily", NIFTY), ("india_vix", VIX)):
+            cached(RAW / f"{name}_from_{a[:4]}.json", f"/v3/historical-candle/{q(key)}/days/1/{b}/{a}", refresh=True)
 
 
-def load_nifty():
-    """Raw NIFTY candles as a table. A candle fetched before 16:00 on its own day is not final, so it is dropped."""
+def load_index(name):
+    """Raw daily candles of nifty_daily or india_vix as a table. A candle fetched before 16:00 on its own day is not final, so it is dropped."""
     rows = []
-    for f in sorted(RAW.glob("nifty_daily_from_*.json")):
+    for f in sorted(RAW.glob(f"{name}_from_*.json")):
         got = dt.datetime.fromtimestamp(f.stat().st_mtime)
         rows += [c[:5] for c in json.loads(f.read_text())["candles"] if c[0][:10] < str(got.date()) or got.hour >= 16]
     df = pd.DataFrame(rows, columns=["date", "open", "high", "low", "close"])
@@ -171,9 +173,9 @@ def download(plan):
 def main():
     load_accounts()
     RAW.mkdir(parents=True, exist_ok=True)
-    fetch_nifty()
+    fetch_indices()
     expiries = cached(RAW / "expiries.json", f"/v2/expired-instruments/expiries?instrument_key={q(NIFTY)}", refresh=True)
-    download(make_plan(load_nifty(), expiries))
+    download(make_plan(load_index("nifty_daily"), expiries))
 
 
 if __name__ == "__main__":

@@ -9,6 +9,9 @@ Dates are YYYY-MM-DD in IST. Prices are in index points / rupees per unit. IV is
 | date, open, high, low, close | NIFTY 50 index |
 | session_type | `full`; `short` = confirmed with 1-minute data; `short_assumed` = Muhurat or Saturday test session before 2022, length not confirmed |
 
+## india_vix_daily.csv - one row per session
+India VIX open, high, low and close, in percent (13 = 13% a year).
+
 ## options_eod.csv - one row per contract per day (every strike the strategy could hold)
 | Column | Meaning |
 |---|---|
@@ -38,6 +41,8 @@ The strike is nearest to the NIFTY close. The expiry is the nearest monthly with
 | NIFTY: weekdays without data since 2023 that are not NSE holidays | PASS | 0 |
 | NIFTY: weekdays without data before 2023 (Upstox has no holiday list for these years) | info | 177 |
 | NIFTY: short sessions (flagged) | info | 26 |
+| India VIX: duplicate dates or non-positive closes | PASS | 0 |
+| India VIX: NIFTY sessions without a VIX value | info | 10 |
 | Options: duplicate contract-days | PASS | 0 |
 | Options: missing or non-positive prices | PASS | 0 |
 | Options: dates that are not NIFTY sessions | PASS | 0 |
@@ -58,5 +63,6 @@ The strike is nearest to the NIFTY close. The expiry is the nearest monthly with
 | File | Rows | SHA-256 |
 |---|---|---|
 | nifty_daily.csv | 4207 | `37ae303f9b8bb72cb4a0a81daee342cd32641e5e7dfe829a595d250b1d074b06` |
+| india_vix_daily.csv | 4197 | `35b9ca5fc6468d561c42f1f41cd0208499d8492e24147d3ce6c8cbd3bb92f76c` |
 | options_eod.csv | 17145 | `412c3e2767cbfd9a6ffa0a1f48905a05be0da9f22dea2d83a66182d65d0f9b63` |
 | atm_straddle_daily.csv | 530 | `1423e69a599c475dcd5d2307002f93f1458354848c6d6f2d3675e48fb191431b` |
