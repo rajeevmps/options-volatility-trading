@@ -5,13 +5,13 @@ Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volati
 | Phase | Work | Status |
 |---|---|---|
 | 1 | Get and clean the data from Upstox | Done |
-| 2 | Average of close-to-close, Parkinson and Garman-Klass volatility | Next |
-| 3 | GARCH(1,1) forecast, using that average as input | |
+| 2 | Average of close-to-close, Parkinson and Garman-Klass volatility | Done |
+| 3 | GARCH(1,1) forecast, using that average as input | Next |
 | 4 | Backtest the straddle strategy, with costs | |
 
 ## Method
 For each day a new trade is possible:
-1. Take the last 4 years (252 x 4 sessions) of NIFTY daily prices and resample them to monthly open/high/low/close.
+1. Take the last 4 years (252 x 4 sessions) of NIFTY daily prices and group them into 48 months of 21 sessions (open/high/low/close). The reference method used calendar months, which leaves part-months at both ends of the window.
 2. Calculate monthly log returns and the three volatility estimates, then average the three.
 3. Fit GARCH(1,1) to the monthly returns by maximum likelihood (SLSQP, parameters between 0 and 1), with the average volatility as the starting volatility. Forecast next month's volatility.
 4. If the forecast is above IV, buy the straddle. If it is below IV, sell it.
@@ -30,5 +30,6 @@ Market data is not included in this repository: it comes from Upstox and may not
 
     python straddle_garch/phase1_get_data.py      # needs an Upstox Plus token file, see the script
     python straddle_garch/phase1_clean_data.py    # no network needed
+    python straddle_garch/phase2_volatility.py
 
 Never commit a token. Files with "token" in the name are ignored by git.
