@@ -1,0 +1,6 @@
+*token*
+__pycache__/
+upstox-api-docs/
+# market data stays private
+straddle_garch/data/raw/
+straddle_garch/data/clean/*.csv

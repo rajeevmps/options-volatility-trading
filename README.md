@@ -1,0 +1,34 @@
+# Options volatility trading
+
+Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volatility (IV), and backtest monthly at-the-money straddles on the difference. Research only: nothing here places orders.
+
+| Phase | Work | Status |
+|---|---|---|
+| 1 | Get and clean the data from Upstox | Done |
+| 2 | Average of close-to-close, Parkinson and Garman-Klass volatility | Next |
+| 3 | GARCH(1,1) forecast, using that average as input | |
+| 4 | Backtest the straddle strategy, with costs | |
+
+## Method
+For each day a new trade is possible:
+1. Take the last 4 years (252 x 4 sessions) of NIFTY daily prices and resample them to monthly open/high/low/close.
+2. Calculate monthly log returns and the three volatility estimates, then average the three.
+3. Fit GARCH(1,1) to the monthly returns by maximum likelihood (SLSQP, parameters between 0 and 1), with the average volatility as the starting volatility. Forecast next month's volatility.
+4. If the forecast is above IV, buy the straddle. If it is below IV, sell it.
+5. Hold for about 5 sessions, with one position at a time, then exit at the same strike's price.
+6. Report total P&L, number of trades, win rate, average win and loss, and profit factor.
+
+## Corrections to the reference method
+The process follows a course notebook written for the S&P 500. These errors in it must not be carried over:
+- **Exit value counted twice.** Call + put at exit was assigned to both legs and then summed.
+- **Parkinson and Garman-Klass not averaged.** The squared terms were summed over all months without dividing by the number of months.
+- **Garman-Klass used close-to-close returns.** It should use open-to-close, ln(Close/Open).
+- **Units.** The forecast is monthly and IV is annual, so multiply the forecast by sqrt(12) before comparing.
+
+## Data
+Market data is not included in this repository: it comes from Upstox and may not be ours to redistribute. `straddle_garch/data/clean/DATA_DICTIONARY.md` explains every column, check and known limit. To build the tables with your own Upstox Plus account:
+
+    python straddle_garch/phase1_get_data.py      # needs an Upstox Plus token file, see the script
+    python straddle_garch/phase1_clean_data.py    # no network needed
+
+Never commit a token. Files with "token" in the name are ignored by git.

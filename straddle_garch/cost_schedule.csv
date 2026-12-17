@@ -1,0 +1,14 @@
+component,applies_to,basis,rate,effective_from,effective_to,source,verification_status
+stt_option_sell,sell,premium_turnover,0.001,2024-10-01,2026-03-31,"Finance (No.2) Act 2024 via Budget 2024 reporting (business-standard.com, 2024-07-23)",SECONDARY - verify against Finance Act / CBDT notice
+stt_option_sell,sell,premium_turnover,0.0015,2026-04-01,,Finance Act 2026 (assent reported 2026-03-30); NSE circular NSE/FATAX/73524 'STT revision' and MSEI circular MSE/F&A/18818/2026 (titles/snippets surfaced; PDFs not retrievable from this environment); 0.15% live via Upstox charges API 2026-12-16,RATE VERIFIED (API); EFFECTIVE DATE 2026-04-01 CORROBORATED by exchange-circular references + multiple secondary sources; OFFICIAL PDF NOT READ
+stt_option_exercise,sell,intrinsic_value,0.00125,2024-10-01,2026-03-31,Budget 2024 reporting,SECONDARY - not used unless positions held to expiry
+stt_option_exercise,sell,intrinsic_value,0.0015,2026-04-01,,Finance Act 2026 per exchange-circular references (same as above),SECONDARY - not used unless positions held to expiry
+exchange_txn_nse_options,both,premium_turnover,0.0003503,2024-10-01,,NSE circular 27-Sep-2024 (true-to-label) via businesstoday.in / upstox.com news,SECONDARY - verify NSE circular
+ipft_nse_options,both,premium_turnover,5e-06,2024-10-01,,Rs50/crore; API 2026-12-16 shows exchange+IPFT = 0.0355% total (contradicts a secondary claim of an IPFT cut on 2026-03-01),TOTAL VERIFIED (API) for current date; split SECONDARY
+sebi_turnover_fee,both,premium_turnover,1e-06,2020-06-01,,SEBI fee Rs10/crore (widely published); API shows 0.00 at Rs6500 turnover (rounding),SECONDARY - verify SEBI circular
+stamp_duty_options,buy,premium_turnover,3e-05,2020-07-01,,Indian Stamp Act amendment (uniform 0.003% options); API 2026-12-16 shows 0.20 on Rs6500 = 0.003%,RATE VERIFIED (API)
+gst,both,brokerage+exchange_txn+sebi_fee+ipft,0.18,2017-07-01,,GST Act; API 2026-12-16 GST 5.82 = 18% x (30+2.31),RATE VERIFIED (API)
+brokerage_account_actual,both,per_executed_order,30.0,,,Upstox charges API for this account 2026-12-16 (Rs30/order; public site says Rs20),VERIFIED for current date only; historical plan unknown
+brokerage_scenario_0,both,per_executed_order,0.0,,,HYPOTHETICAL scenario per research instruction,HYPOTHETICAL
+brokerage_scenario_10,both,per_executed_order,10.0,,,HYPOTHETICAL scenario per research instruction,HYPOTHETICAL
+brokerage_scenario_20,both,per_executed_order,20.0,,,HYPOTHETICAL scenario per research instruction,HYPOTHETICAL
