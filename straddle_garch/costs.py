@@ -20,6 +20,7 @@ def schedule() -> pd.DataFrame:
     return s
 
 
+@lru_cache(maxsize=None)
 def rate(component: str, day: dt.date) -> float:
     s = schedule()
     r = s[(s.component == component) & ((s.effective_from.isna()) | (s.effective_from <= day)) &
@@ -29,14 +30,15 @@ def rate(component: str, day: dt.date) -> float:
     return float(r.rate.iloc[0])
 
 
-def order_costs(day: dt.date, side: str, premium: float, qty: int, brokerage_per_order: float) -> dict:
+def order_costs(day: dt.date, side: str, premium: float, qty: int, brokerage_per_order: float, kind: str = "options") -> dict:
+    """kind: "options" (premium = option price) or "futures" (premium = futures price)."""
     turnover = premium * qty
     c = {"brokerage": brokerage_per_order,
-         "stt": rate("stt_option_sell", day) * turnover if side == "SELL" else 0.0,
-         "exchange_txn": rate("exchange_txn_nse_options", day) * turnover,
-         "ipft": rate("ipft_nse_options", day) * turnover,
+         "stt": rate("stt_option_sell" if kind == "options" else "stt_futures_sell", day) * turnover if side == "SELL" else 0.0,
+         "exchange_txn": rate(f"exchange_txn_nse_{kind}", day) * turnover,
+         "ipft": rate(f"ipft_nse_{kind}", day) * turnover,
          "sebi_fee": rate("sebi_turnover_fee", day) * turnover,
-         "stamp_duty": rate("stamp_duty_options", day) * turnover if side == "BUY" else 0.0}
+         "stamp_duty": rate(f"stamp_duty_{kind}", day) * turnover if side == "BUY" else 0.0}
     c["gst"] = rate("gst", day) * (c["brokerage"] + c["exchange_txn"] + c["sebi_fee"] + c["ipft"])
     c["total"] = sum(c.values())
     return c

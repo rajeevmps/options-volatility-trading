@@ -8,6 +8,7 @@ Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volati
 | 2 | Average of close-to-close, Parkinson and Garman-Klass volatility | Done |
 | 3 | GARCH(1,1) forecast, using that average as input | Done |
 | 4 | Backtest the straddle strategy, with costs | Development period done; final test not run |
+| 5 | Same trades, delta-hedged daily with futures | Development period done; final test not run |
 
 ## Method
 For each day a new trade is possible:
@@ -48,6 +49,19 @@ Scored against the volatility of the following 21 sessions, 10 Jan 2014 to 27 Au
 
 **The main strategy does not show an edge.** It roughly breaks even, does worse than always selling, and loses money from four of the five possible starting days. Every range includes zero, so none of these strategies is proven, including the monthly one.
 
+## Delta-hedged backtest, development period
+The same 77 trades at 10 lots, hedged at every close with whole NIFTY futures lots. Futures prices are implied from put-call parity. Rules are in `phase5_hedged.py`.
+
+| Strategy | Before costs | Costs | Net points | Average per trade (95% range) |
+|---|---|---|---|---|
+| **GARCH, daily returns (main)** | +986 | 1,138 | **-151** | -2 (-29 to +26) |
+| GARCH, monthly returns | +1,474 | 1,138 | +336 | +4 (-23 to +32) |
+| Last 21 days' volatility | +879 | 1,134 | -255 | -3 (-32 to +24) |
+| Always sell | +1,234 | 1,135 | +99 | +1 (-28 to +27) |
+| Always buy | -1,234 | 1,137 | -2,370 | -31 (-56 to -2) |
+
+**Conclusion so far: no tradable edge.** IV averaged 13.5% against 12.2% realised during the trades, so selling volatility earned a premium before costs, but costs used up nearly all of it. The main GARCH signal lost money from all five possible starting days and did not beat always selling. If trades start one session after the signal, every strategy loses money.
+
 ## Data
 Market data is not included in this repository: it comes from Upstox and may not be ours to redistribute. `straddle_garch/data/clean/DATA_DICTIONARY.md` explains every column, check and known limit. To build the tables with your own Upstox Plus account:
 
@@ -56,5 +70,6 @@ Market data is not included in this repository: it comes from Upstox and may not
     python straddle_garch/phase2_volatility.py
     python straddle_garch/phase3_garch.py         # about a minute
     python straddle_garch/phase4_backtest.py      # development period only
+    python straddle_garch/phase5_hedged.py        # development period only
 
 Never commit a token. Files with "token" in the name are ignored by git.

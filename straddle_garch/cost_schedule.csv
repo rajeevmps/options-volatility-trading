@@ -12,3 +12,8 @@ brokerage_account_actual,both,per_executed_order,30.0,,,Upstox charges API for t
 brokerage_scenario_0,both,per_executed_order,0.0,,,HYPOTHETICAL scenario per research instruction,HYPOTHETICAL
 brokerage_scenario_10,both,per_executed_order,10.0,,,HYPOTHETICAL scenario per research instruction,HYPOTHETICAL
 brokerage_scenario_20,both,per_executed_order,20.0,,,HYPOTHETICAL scenario per research instruction,HYPOTHETICAL
+stt_futures_sell,sell,futures_turnover,0.0002,2024-10-01,2026-03-31,"NSE circular NSE/FATAX/73524 (0.02% up to 2026-03-31); Angel One, 5paisa",SECONDARY - several sources agree; circular PDF not read
+stt_futures_sell,sell,futures_turnover,0.0005,2026-04-01,,"NSE circular NSE/FATAX/73524; Zerodha bulletin 445377",SECONDARY - several sources agree; circular PDF not read
+exchange_txn_nse_futures,both,futures_turnover,0.0000173,2024-10-01,,"Upstox community notice 6762; Fyers notice; Zerodha bulletin 391488",SECONDARY - several brokers agree
+ipft_nse_futures,both,futures_turnover,0.000001,2024-10-01,,"Angel One (Rs10/crore)",SECONDARY
+stamp_duty_futures,buy,futures_turnover,0.00002,2020-07-01,,"Indian Stamp Act amendment (uniform 0.002% futures); NSE investor page",SECONDARY - NSE page seen via search summary
