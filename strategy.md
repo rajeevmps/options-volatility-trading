@@ -78,7 +78,7 @@ The strategy won 66% of its trades and needed 55% to break even.
 
 ### 6. Law of large numbers: how many trades until we know?
 
-A small number of trades can look good or bad by luck. With these results, about **140 trades** are needed before luck becomes an unlikely explanation. We have 64.
+A small number of trades can look good or bad by luck. If the true edge equals the backtest average, about **260 new trades** are needed for an 80% chance of confirming it. If the true edge is 5 points a trade, about 1,900 are needed. The 64 backtest trades don't count, because the rules were developed on that data. (An earlier version of this page said 140, which was too low.)
 
 ## Two real examples from the backtest
 
@@ -154,9 +154,8 @@ For comparison, trading every day without the EV rule lost money: -1,315 points 
 ## What would prove it
 
 Paper trade these exact rules, with no changes, and record every trade:
-- **Continue** while actual profit per trade and win rate stay close to what was predicted.
-- **Stop** if the average result is clearly below the prediction after a reasonable number of trades.
-- **Decide** at about 140 trades in total. At 30 trades a year, that takes 2 to 3 more years.
+- **Reject** after 60, 100, 150 or 200 trades if an average of 5 points is out of reach, or at any time if the drawdown passes 1,250 points.
+- **Accept** only at 260 new trades, about 9 years at the current rate. The exact accept and reject rules are in `phase10_paper.py`.
 
 Changing a rule along the way creates a new strategy and restarts the count.
 
@@ -167,5 +166,7 @@ Changing a rule along the way creates a new strategy and restarts the count.
 | `straddle_garch/phase8_day_sd.py` | SD forecast |
 | `straddle_garch/phase8_ev_strategy.py` | Strikes, probabilities, EV and backtest |
 | `straddle_garch/costs.py`, `cost_schedule.csv` | Brokerage, taxes and fees |
+| `straddle_garch/phase9_improve.py` | Audit and tests of possible improvements; none was kept |
+| `straddle_garch/phase10_paper.py` | Paper trading of these exact rules; cannot place orders |
 
 This document describes research. It is not investment advice, and nothing in this project places orders.

@@ -5,6 +5,7 @@ Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volati
 ## Summary
 **No proven edge. Do not trade these strategies with real money.**
 - The latest version (Phase 8: capped-loss option selling chosen by expected value) is positive in development but unproven, and lost money in its most recent 19 trades.
+- Eight possible improvements were tested against it (Phase 9). None passed, so the rules are unchanged and frozen as `baseline-v1`.
 - The earlier intraday candidate (sell when IV is above the GARCH forecast) failed its final test: -6 points over 60 trades.
 - Holding monthly straddles for days: NIFTY options were slightly overpriced (average IV 13.5%, against 12.2% realised during the trades), so selling straddles earned money before costs. Costs used up nearly all of it.
 - The GARCH forecast did not pick better trades than always selling.
@@ -21,6 +22,8 @@ Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volati
 | 6 | Sell only while India VIX is falling | Development period done; final test not run |
 | 7 | Intraday: sell weekly straddles at 09:20, close at 15:15 | Done; candidate failed the final test |
 | 8 | Intraday: z-score strikes, real probabilities, expected value | Development result; needs new data to confirm |
+| 9 | Audit and improvement tests | Done; no change kept |
+| 10 | Paper trading of the frozen Phase 8 rules | Script ready; no live day recorded yet |
 
 ## Method
 For each day a new trade is possible:
@@ -137,7 +140,36 @@ The rule was "zero or less: dropped", so the candidate is dropped. Its average f
 
 - For: predictions matched results (expected +12.5 points and 67% wins; actual +13.6 and 66%), and higher EV thresholds gave higher profit per trade.
 - Against: the range includes zero, five trades make up nearly all the profit, and June to December 2026 lost 273 points over 19 trades. All of this data had been used by earlier phases, so this is not a fair final test.
-- At this average and spread, about 140 trades would be needed for the range to exclude zero. The strategy trades about 30 times a year.
+- Confirming an edge as large as the backtest average needs about 260 new trades. The strategy trades about 30 times a year.
+
+## Audit and improvement tests
+The plan and pass marks were committed before any test was run (`phase9_improve.py`).
+
+**Audit.** No calculation error or look-ahead was found. The weak point is execution: if every leg got the worst price of its minute, both ways, +873 points becomes -449. That is an extreme case, but there is no bid and ask history to measure the real one. Some tax rates rest on secondary sources (see `cost_schedule.csv`).
+
+**Where the profit comes from** (average points per trade): time decay +78.7, NIFTY's moves -62.2, change in implied volatility +0.4, fills -0.2, costs -3.0. So the profit is options priced for bigger moves than happened, not falling implied volatility. Expiry days made +966 points and other days -93.
+
+**June to December 2026.** Time decay earned about the same (76 against 80 points), but NIFTY's moves cost more (82 against 54). The SD forecast was accurate over all days in that period, yet squared moves on the 19 traded days averaged 1.7 times the forecast. A fall this large has about a 4% chance if nothing changed, so it is a warning but not proof that the edge is gone.
+
+**The best five trades.** They made 820 of the 873 points, and the worst five lost 774. A normal sample with this average and spread would show about 817 for the best five. This is what a small average with a large spread looks like, not a few freak trades.
+
+| Change, tested alone | Test | Result |
+|---|---|---|
+| Probabilities by VIX level | Forecast accuracy | Worse |
+| Probabilities by opening gap | Forecast accuracy | Worse |
+| Probabilities by expiry day or not | Forecast accuracy | No reliable gain |
+| NIFTY and implied volatility simulated together, strike by strike | Error in predicted profit | No gain |
+| Minimum edge after doubled slippage and SD error | Daily return on maximum loss | No reliable gain; 31 trades |
+| Choose by EV / expected shortfall | Same | No reliable gain |
+| Five more structures, including lopsided ones | Same | Significantly worse |
+| Expiry days only | Same | No reliable gain |
+
+- Some rejected changes show a higher backtest profit, for example VIX level (+1,039). They were not kept, because they forecast worse.
+- Risking 1% of a Rs 25 lakh account per trade, instead of 10 lots, cuts the largest drawdown from 14% to 3% of the account, but doesn't improve profit relative to drawdown. It limits risk; it doesn't add edge.
+- Return on margin was not measured: past margin requirements are not available. Maximum loss was used instead.
+
+## Paper trading
+`phase10_paper.py` runs the frozen rules on live prices and records bid and ask, which the backtest lacks. It cannot place orders. Replaying four past days gave the same decisions, expected values and profits as the backtest. The accept and reject rules are fixed in the file.
 
 ## Data
 Market data is not included in this repository: it comes from Upstox and may not be ours to redistribute. `straddle_garch/data/clean/DATA_DICTIONARY.md` explains every column, check and known limit. To build the tables with your own Upstox Plus account:
@@ -153,5 +185,7 @@ Market data is not included in this repository: it comes from Upstox and may not
     python straddle_garch/phase7_intraday.py
     python straddle_garch/phase8_day_sd.py --download && python straddle_garch/phase8_day_sd.py
     python straddle_garch/phase8_ev_strategy.py --download && python straddle_garch/phase8_ev_strategy.py
+    python straddle_garch/phase9_improve.py --audit        (also --diagnose, --models, --rules, --robust)
+    python straddle_garch/phase10_paper.py open            (start 09:00 to 09:20; close before 15:15; report any time)
 
 Never commit a token. Files with "token" in the name are ignored by git.

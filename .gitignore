@@ -6,3 +6,5 @@ straddle_garch/data/raw/
 straddle_garch/data/clean/*.csv
 straddle_garch/data/*.csv
 straddle_garch/data/*.pkl
+straddle_garch/data/paper/
+straddle_garch/data/live/
