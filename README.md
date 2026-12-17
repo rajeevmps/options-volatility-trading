@@ -3,11 +3,12 @@
 Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volatility (IV), and backtest monthly at-the-money straddles on the difference. Research only: nothing here places orders.
 
 ## Summary
-**No proven edge so far. Do not trade these strategies.** One intraday version is promising but unconfirmed (see Phase 7).
+**No tradable edge was found. Do not trade these strategies.**
+- The one promising version (intraday, sell when IV is above the GARCH forecast) failed its final test: -6 points over 60 trades.
 - Holding monthly straddles for days: NIFTY options were slightly overpriced (average IV 13.5%, against 12.2% realised during the trades), so selling straddles earned money before costs. Costs used up nearly all of it.
 - The GARCH forecast did not pick better trades than always selling.
 - Selling only while India VIX is falling did not help either, in the backtest or in 14 years of earlier data.
-- All backtest results are for 1 Oct 2024 to 29 May 2026. Data from 1 June 2026 is held back for one final test, which has not been run.
+- Strategies were developed on 1 Oct 2024 to 29 May 2026. The final-test data, 1 June to 15 December 2026, has now been used once, on the intraday candidate. It can no longer serve as untouched data for intraday ideas.
 
 | Phase | Work | Status |
 |---|---|---|
@@ -17,7 +18,7 @@ Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volati
 | 4 | Backtest the straddle strategy, with costs | Development period done; final test not run |
 | 5 | Same trades, delta-hedged daily with futures | Development period done; final test not run |
 | 6 | Sell only while India VIX is falling | Development period done; final test not run |
-| 7 | Intraday: sell weekly straddles at 09:20, close at 15:15 | Development period done; final test not run |
+| 7 | Intraday: sell weekly straddles at 09:20, close at 15:15 | Done; candidate failed the final test |
 
 ## Method
 For each day a new trade is possible:
@@ -102,6 +103,19 @@ Check on earlier data, 2010 to September 2024: no option prices exist for this p
 **"IV > GARCH, no stop" is a lead, not a proven strategy.** It was a comparison version, picked out after seeing the results.
 - For: profitable at every threshold tried (0.9 to 1.2 times the forecast), exit time (12:00 to 15:25) and slippage level (0 to 1%). Only 0.3% of random day selections did as well. Results improve as IV rises above the forecast.
 - Against: 81% of the profit came from January to June 2025, and January to May 2026 lost 108 points over 60 trades. About 20 strategy versions have been tested on these dates, so one good-looking result is expected by luck. A simpler filter (IV above the last 21 days' volatility) did about as well. Profit shrinks when entry is later. Without a stop, the loss on a sudden large move has no limit.
+
+### Final test: failed
+The rules and the verdict were fixed and published in commit `9464f9f` before the data was downloaded. 1 June to 15 December 2026, 136 sessions, 10 lots, run once.
+
+| Version | Trades | Net points | Per trade (95% range) |
+|---|---|---|---|
+| **IV > GARCH, no stop (candidate)** | 60 | **-6** | 0 (-17 to +14) |
+| Sell every day (context only) | 136 | -352 | -3 (-13 to +7) |
+| Sell every day, 30% stop (context only) | 136 | +548 | +4 (-3 to +11) |
+| IV > GARCH, 30% stop (context only) | 60 | +273 | +5 (-8 to +16) |
+| Buy every day (context only) | 136 | -511 | -4 (-13 to +6) |
+
+The rule was "zero or less: dropped", so the candidate is dropped. Its average fell from 13 points per trade to none. The versions with stops did better this time, after doing worse in development. That reversal is typical of noise, and they were not the version under test.
 
 ## Data
 Market data is not included in this repository: it comes from Upstox and may not be ours to redistribute. `straddle_garch/data/clean/DATA_DICTIONARY.md` explains every column, check and known limit. To build the tables with your own Upstox Plus account:
