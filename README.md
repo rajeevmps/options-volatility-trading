@@ -3,8 +3,9 @@
 Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volatility (IV), and backtest monthly at-the-money straddles on the difference. Research only: nothing here places orders.
 
 ## Summary
-**No tradable edge was found. Do not trade these strategies.**
-- The one promising version (intraday, sell when IV is above the GARCH forecast) failed its final test: -6 points over 60 trades.
+**No proven edge. Do not trade these strategies with real money.**
+- The latest version (Phase 8: capped-loss option selling chosen by expected value) is positive in development but unproven, and lost money in its most recent 19 trades.
+- The earlier intraday candidate (sell when IV is above the GARCH forecast) failed its final test: -6 points over 60 trades.
 - Holding monthly straddles for days: NIFTY options were slightly overpriced (average IV 13.5%, against 12.2% realised during the trades), so selling straddles earned money before costs. Costs used up nearly all of it.
 - The GARCH forecast did not pick better trades than always selling.
 - Selling only while India VIX is falling did not help either, in the backtest or in 14 years of earlier data.
@@ -19,6 +20,7 @@ Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volati
 | 5 | Same trades, delta-hedged daily with futures | Development period done; final test not run |
 | 6 | Sell only while India VIX is falling | Development period done; final test not run |
 | 7 | Intraday: sell weekly straddles at 09:20, close at 15:15 | Done; candidate failed the final test |
+| 8 | Intraday: z-score strikes, real probabilities, expected value | Development result; needs new data to confirm |
 
 ## Method
 For each day a new trade is possible:
@@ -117,6 +119,26 @@ The rules and the verdict were fixed and published in commit `9464f9f` before th
 
 The rule was "zero or less: dropped", so the candidate is dropped. Its average fell from 13 points per trade to none. The versions with stops did better this time, after doing worse in development. That reversal is typical of noise, and they were not the version under test.
 
+## Expected-value strategy
+**Standard deviation forecast.** Built from 1-minute data and tested alone on 428 sessions, January 2023 to September 2024, against a pass mark set beforehand. QLIKE error: 0.240, against 0.316 for GARCH and 0.456 for the last 21 days' volatility. Passed.
+
+**NIFTY moves are not normally distributed.** Measured in forecast standard deviations, 7.0% of moves were beyond 2 SD (normal curve: 4.5%) and 1.4% beyond 3 SD (normal curve: 0.3%). The strategy therefore uses the past z-scores themselves as probabilities.
+
+**Rule.** At 09:19, price an iron condor (sell at 1 SD, buy at 2 SD) and an iron fly (sell at the money, buy at 2 SD). Calculate each one's average profit over all past z-scores after costs. Trade the better one only if that is above zero, from 09:20 to 15:15. The bought options cap the loss. Full rules are in `phase8_ev_strategy.py` and were committed before the first run.
+
+1 October 2024 to 15 December 2026, 538 sessions, 10 lots, after costs:
+
+| Version | Trades | Net points | Per trade (95% range) | Win rate | Profit factor |
+|---|---|---|---|---|---|
+| **Best structure, EV above zero (main)** | 64 | **+873** | +14 (-7 to +33) | 66% | 1.55 |
+| Same, probabilities from the normal curve | 74 | +701 | +9 (-8 to +27) | 64% | 1.38 |
+| Iron condor every day | 538 | -1,315 | -2 (-5 to 0) | 53% | 0.74 |
+| Iron fly every day | 538 | -1,944 | -4 (-8 to 0) | 48% | 0.77 |
+
+- For: predictions matched results (expected +12.5 points and 67% wins; actual +13.6 and 66%), and higher EV thresholds gave higher profit per trade.
+- Against: the range includes zero, five trades make up nearly all the profit, and June to December 2026 lost 273 points over 19 trades. All of this data had been used by earlier phases, so this is not a fair final test.
+- At this average and spread, about 140 trades would be needed for the range to exclude zero. The strategy trades about 30 times a year.
+
 ## Data
 Market data is not included in this repository: it comes from Upstox and may not be ours to redistribute. `straddle_garch/data/clean/DATA_DICTIONARY.md` explains every column, check and known limit. To build the tables with your own Upstox Plus account:
 
@@ -129,5 +151,7 @@ Market data is not included in this repository: it comes from Upstox and may not
     python straddle_garch/phase6_vix_filter.py    # development period only
     python straddle_garch/phase7_get_intraday.py  # needs the token file
     python straddle_garch/phase7_intraday.py
+    python straddle_garch/phase8_day_sd.py --download && python straddle_garch/phase8_day_sd.py
+    python straddle_garch/phase8_ev_strategy.py --download && python straddle_garch/phase8_ev_strategy.py
 
 Never commit a token. Files with "token" in the name are ignored by git.
