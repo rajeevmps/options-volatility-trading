@@ -5,3 +5,4 @@ upstox-api-docs/
 straddle_garch/data/raw/
 straddle_garch/data/clean/*.csv
 straddle_garch/data/*.csv
+straddle_garch/data/*.pkl
