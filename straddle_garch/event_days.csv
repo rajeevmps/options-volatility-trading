@@ -1,0 +1,74 @@
+date,event,session,source
+2022-12-07,rbi_policy,same,RBI press release 54818
+2022-12-14,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2023-02-01,union_budget,same,"general knowledge, not looked up"
+2023-02-01,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2023-02-08,rbi_policy,same,RBI press release 55178
+2023-03-22,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2023-04-06,rbi_policy,same,RBI press release 55410
+2023-05-03,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2023-06-08,rbi_policy,same,RBI press release 55410
+2023-06-14,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2023-07-26,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2023-08-10,rbi_policy,same,RBI press release 55410
+2023-09-20,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2023-10-06,rbi_policy,same,RBI press release 55410
+2023-11-01,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2023-12-08,rbi_policy,same,RBI press release 55410
+2023-12-13,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2024-01-31,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2024-02-01,union_budget,same,PIB release 2001130 (interim)
+2024-02-08,rbi_policy,same,RBI press release 55410
+2024-03-20,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2024-04-05,rbi_policy,same,RBI press release 57580
+2024-05-01,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2024-06-03,general_election,same,outlookindia.com (first session after exit polls)
+2024-06-04,general_election,same,business-standard.com (vote counting)
+2024-06-07,rbi_policy,same,RBI press release 57580
+2024-06-12,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2024-07-23,union_budget,same,Lok Sabha debates 2024-07-23
+2024-07-31,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2024-08-08,rbi_policy,same,RBI press release 57580
+2024-09-18,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2024-10-09,rbi_policy,same,RBI press release 57580
+2024-11-07,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2024-12-06,rbi_policy,same,RBI press release 57580
+2024-12-18,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2025-01-29,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2025-02-01,union_budget,same,"business-standard.com, NSE circular"
+2025-02-07,rbi_policy,same,RBI press release 57580
+2025-03-19,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2025-04-09,rbi_policy,same,RBI press release 60062
+2025-05-07,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2025-06-06,rbi_policy,same,RBI press release 60062
+2025-06-18,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2025-07-30,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2025-08-06,rbi_policy,same,RBI press release 60612 (moved from 7 Aug)
+2025-09-17,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2025-10-01,rbi_policy,same,RBI press release 60062
+2025-10-29,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2025-12-05,rbi_policy,same,RBI press release 60062
+2025-12-10,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2026-01-28,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2026-02-01,union_budget,same,"businesstoday.in, NSE and BSE circulars"
+2026-02-06,rbi_policy,same,RBI press release 60062
+2026-03-18,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2026-04-08,rbi_policy,same,RBI press release 62422
+2026-04-29,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2026-06-05,rbi_policy,same,RBI press release 62422
+2026-06-17,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2026-07-29,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2026-08-05,rbi_policy,same,RBI press release 62422
+2026-09-16,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2026-10-07,rbi_policy,same,RBI press release 62422
+2026-10-28,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2026-12-04,rbi_policy,same,RBI press release 62422
+2026-12-09,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2027-01-27,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2027-02-05,rbi_policy,same,RBI press release 62422
+2027-03-17,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2027-04-28,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2027-06-09,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2027-07-28,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2027-09-15,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
+2027-10-27,us_fed,next,"federalreserve.gov FOMC calendar, read 2026-12-17"
