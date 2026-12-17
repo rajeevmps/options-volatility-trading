@@ -25,6 +25,7 @@ Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volati
 | 9 | Audit and improvement tests | Done; no change kept |
 | 10 | Paper trading of the frozen Phase 8 rules | Script ready; no live day recorded yet |
 | 11 | Expiry-day volatility; no trades on event days | Done; neither improved the strategy |
+| 12 | Stops, hedging, position size, drawdown control | Done; 1% sizing and drawdown control kept |
 
 ## Method
 For each day a new trade is possible:
@@ -184,6 +185,23 @@ Between 09:20 and 15:15, expiry days were about as volatile as other days (varia
 
 **Event days:** RBI policy, Union Budget, general election, and the session after a US Fed decision. Over 64 such days since late 2022, moves were not reliably larger than forecast (p = 0.11); the 2024 election days were the clear exception. Skipping event days took the backtest from +873 points (64 trades) to +388 (60 trades). The four skipped trades all won, which is far too few to conclude that event days are good to trade.
 
+## Risk management and position size
+The plan was committed before the test was run (`phase12_risk.py`). Results are shown as a share of each trade's maximum loss. Exit rules were judged on all 538 sessions, because 64 trades are too few.
+
+| Rule | Worst 5%, all sessions | Average, all sessions | Net points, 64 trades | Decision |
+|---|---|---|---|---|
+| No stop (baseline) | -76% | -2.9% | +873 | |
+| Stop at 50% of maximum loss | -59% | -3.3% | +819 | Not kept |
+| Trailing stop | -63% | -3.2% | +603 | Not kept |
+| Stop and trailing stop | -58% | -3.3% | +648 | Not kept |
+| Intraday futures hedge | -49% | -3.3% | +547 | Not kept |
+
+- All four reliably cut the worst losses. None met the condition of not lowering the average, although the drop is small and could be chance. They work like insurance: less pain for a small price, not extra profit. The hedge uses NIFTY's move as a stand-in for the futures price.
+- Halving size after the SD forecast has been too low was not kept: those days did better, not worse.
+- **Position size: 1% of capital at risk per trade.** If there is no edge, the 95% drawdown over 260 trades is 18% of capital; at 2% it is 33%.
+- **Drawdown control kept:** half size while 5% below the peak, a quarter while 10% below. In simulation, the 95% drawdown falls from 10% to 8% of capital for slightly less profit (from 18% to 11% if there is no edge).
+- The simulations use trading costs at 10 lots. Costs per unit are higher at 1 or 2 lots.
+
 ## Paper trading
 `phase10_paper.py` runs the frozen rules on live prices and records bid and ask, which the backtest lacks. It cannot place orders. Replaying four past days gave the same decisions, expected values and profits as the backtest. The accept and reject rules are fixed in the file. A second version that skips event days is tracked alongside, at the user's request.
 
@@ -203,6 +221,7 @@ Market data is not included in this repository: it comes from Upstox and may not
     python straddle_garch/phase8_ev_strategy.py --download && python straddle_garch/phase8_ev_strategy.py
     python straddle_garch/phase9_improve.py --audit        (also --diagnose, --models, --rules, --robust)
     python straddle_garch/phase11_expiry_events.py
+    python straddle_garch/phase12_risk.py
     python straddle_garch/phase10_paper.py open            (start 09:00 to 09:20; close before 15:15; report any time)
 
 Never commit a token. Files with "token" in the name are ignored by git.

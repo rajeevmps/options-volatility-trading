@@ -80,6 +80,23 @@ The strategy won 66% of its trades and needed 55% to break even.
 
 A small number of trades can look good or bad by luck. If the true edge equals the backtest average, about **260 new trades** are needed for roughly a 75 to 80% chance of confirming it. If the true edge is 5 points a trade, about 1,900 are needed. The 64 backtest trades don't count, because the rules were developed on that data. (An earlier version of this page said 140, which was too low.)
 
+## Risk management
+
+| Rule | Detail |
+|---|---|
+| Loss limit per trade | The bought options cap it. No stop-loss |
+| Loss limit per day | The same, because there is at most one trade a day |
+| Position size | Risk 1% of capital on each trade's maximum loss |
+| Drawdown control | Half size while capital is 5% below its peak, a quarter while 10% below |
+
+    lots = capital x 1% / (maximum loss in points x lot size), rounded down
+
+One lot needs about Rs 10 lakh of capital for a typical trade, and about Rs 14 lakh to cover 90% of trades. If the result is 0 lots, skip the trade.
+
+The 1% was chosen so that capital would probably survive even if the strategy has no edge: over 260 trades, the drawdown stayed under 20% in about 98% of simulations.
+
+Stop-loss, trailing stop and futures hedging were tested. They made the worst losses smaller but lowered the average result, so they are not part of the rules.
+
 ## Event days
 
 Event days are RBI policy announcements, the Union Budget, general election results and the first session after a US Fed decision. Their dates are known in advance (`event_days.csv`).
@@ -174,6 +191,7 @@ Changing a rule along the way creates a new strategy and restarts the count.
 | `straddle_garch/costs.py`, `cost_schedule.csv` | Brokerage, taxes and fees |
 | `straddle_garch/phase9_improve.py` | Audit and tests of possible improvements; none was kept |
 | `straddle_garch/phase11_expiry_events.py`, `event_days.csv` | Tests of expiry-day volatility and event days |
+| `straddle_garch/phase12_risk.py` | Tests of stops, hedging, position size and drawdown control |
 | `straddle_garch/phase10_paper.py` | Paper trading of these exact rules; cannot place orders |
 
 This document describes research. It is not investment advice, and nothing in this project places orders.

@@ -4,6 +4,8 @@
   python phase10_paper.py close     start before 15:15. Waits for 15:15, then records the exit
   python phase10_paper.py report    results so far against the plan below
 
+To see the position size for your capital, add it in rupees: python phase10_paper.py open 1000000
+
 Run open and close on EVERY trading day, also when there is no trade. Tokens: same as phase1_get_data.py.
 Each day is saved once in data/paper/<date>.json with bid, ask and 1-minute prices of all six options. A decision can't
 be made after 09:25 or overwritten.
@@ -23,6 +25,9 @@ NO-EVENTS VERSION, added 17 Dec 2026, also before the first paper trade, at the 
 the days in event_days.csv (RBI policy, Budget, general election, session after a US Fed decision). It is reported next
 to the baseline under the same plan. Two versions mean two chances to pass by luck, so both use a 97.5% lower
 limit at 260 trades instead of 95%. Keep event_days.csv up to date: RBI dates after Feb 2027 are not in it.
+
+POSITION SIZE (chosen in phase12_risk.py): 1% of capital at risk on each trade's maximum loss; half of that while the
+paper account is 5% below its peak, a quarter while 10% below. It does not change the points result or the verdict.
 """
 import datetime as dt
 import json
@@ -41,6 +46,7 @@ from phase4_backtest import BROKERAGE
 from phase7_intraday import ENTRY, ENTRY_LATEST, EXIT, LOTS, SLIPPAGE, TICK, day_share
 from phase8_ev_strategy import STRUCTURES, black, leg_cost, leg_iv
 
+RISK = 0.01
 PAPER, LIVE = DATA / "paper", DATA / "live"
 LEGS = (("PE", -2), ("PE", -1), ("PE", 0), ("CE", 0), ("CE", 1), ("CE", 2))
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -167,8 +173,29 @@ def closed(day):
                for h in up.get(f"/v2/market/holidays/{day}") or [])
 
 
+def size_now():
+    """Share of capital to risk on the next trade, after the drawdown control, from the closed paper trades."""
+    cap = peak = 1.0
+    risk = lambda: RISK * (0.25 if cap <= 0.90 * peak else 0.5 if cap <= 0.95 * peak else 1.0)
+    for f in sorted(PAPER.glob("*.json")):
+        r = result(json.loads(f.read_text()))
+        if r:
+            cap *= 1 + risk() * r["net"] / r["max_loss"]
+            peak = max(peak, cap)
+    return risk(), 1 - cap / peak
+
+
+def max_loss(rec):
+    """Points lost per unit if NIFTY ends beyond the bought strikes, at the 09:19 prices."""
+    legs = {(g["side"], g["z"]): g for g in rec["legs"]}
+    parts = STRUCTURES[rec["trade"]]
+    credit = -sum(s * legs[side, z]["seen"] for s, side, z in parts)
+    k = [legs[side, z]["strike"] for _, side, z in parts]                # bought put, sold put, sold call, bought call
+    return max(k[1] - k[0], k[3] - k[2]) - credit
+
+
 # ------------------------------------------------------------------ steps
-def open_day():
+def open_day(capital=None):
     day = now().date()
     today, file = str(day), PAPER / f"{day}.json"
     if file.exists():
@@ -224,6 +251,14 @@ def open_day():
     for name, e in ev.items():
         print(f"  {name:6s} expected value {e['ev']:+.1f} points, chance of profit {e['p_win']:.0%}")
     print(f"  {'PAPER TRADE: ' + trade if trade else 'NO TRADE'}")
+    if trade:
+        one, (risk, down) = max_loss(rec) * lot, size_now()
+        print(f"  maximum loss Rs {one:,.0f} a lot plus costs. Size: risk {risk:.2%} of capital" + (f" (paper account {down:.1%} below its peak)" if down > 0 else ""))
+        if capital:
+            n = int(capital * risk // one)
+            print(f"  with Rs {capital:,.0f}: " + (f"{n} lot(s), maximum loss Rs {n * one:,.0f} plus costs" if n else "0 lots. One lot is too large for this capital"))
+        else:
+            print(f"  one lot needs capital of Rs {one / risk:,.0f}")
     if event:
         print(f"  EVENT DAY ({event}): the no-events version does not trade today")
     for s, side, zz in STRUCTURES.get(trade, ()):
@@ -244,8 +279,10 @@ def close_day():
     for g in rec["legs"]:
         b = candles(g["key"])
         g["exit_quote"] = book.get(g["key"])
+        g["minutes"] = {m: [b[m][1], b[m][4]] for m in sorted(b)}        # open and close, to judge stops on new data later
         g["fill"] = next((b[m][1] for m in sorted(b) if ENTRY <= m <= ENTRY_LATEST), None)
         g["out"] = next((b[m][1] for m in sorted(b) if m >= EXIT), b[max(b)][4] if b else None)
+    rec["nifty_minutes"] = {m: [c[1], c[4]] for m, c in sorted(candles(NIFTY).items())}
     rec["closed_at"] = str(now())
     tmp = file.with_suffix(".tmp")
     tmp.write_text(json.dumps(rec, indent=1))
@@ -270,7 +307,7 @@ def result(rec):
             px.append(p)
             net -= act * p + order_costs(day, "BUY" if act > 0 else "SELL", p, qty, BROKERAGE)["total"] / qty
         model += sign * (g["out"] - g["fill"]) - leg_cost(day, sign, g["fill"], g["out"], qty)
-    return {"date": rec["date"], "trade": rec["trade"], "event": rec["event"] or "", "ev": rec["ev"][rec["trade"]]["ev"], "net": net, "model_net": model, "all_quotes": complete}
+    return {"date": rec["date"], "trade": rec["trade"], "event": rec["event"] or "", "ev": rec["ev"][rec["trade"]]["ev"], "net": net, "max_loss": max_loss(rec), "model_net": model, "all_quotes": complete}
 
 
 def verdict(x):
@@ -306,10 +343,11 @@ def report():
 
 
 if __name__ == "__main__":
-    step = {"open": open_day, "close": close_day, "report": report}.get(sys.argv[1] if len(sys.argv) == 2 else "")
-    if step is None:
+    args = sys.argv[1:]
+    step = {"open": open_day, "close": close_day, "report": report}.get(args[0] if args else "")
+    if step is None or len(args) > (2 if step is open_day else 1):
         raise SystemExit(__doc__)
     if step is not report:
         up.MIN_INTERVAL = 0.1
         up.load_accounts()
-    step()
+    step(*map(float, args[1:]))
