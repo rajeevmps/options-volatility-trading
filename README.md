@@ -3,8 +3,8 @@
 Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volatility (IV), and backtest monthly at-the-money straddles on the difference. Research only: nothing here places orders.
 
 ## Summary
-**No tradable edge has been found so far. Do not trade these strategies.**
-- NIFTY options were slightly overpriced (average IV 13.5%, against 12.2% realised during the trades), so selling straddles earned money before costs. Costs used up nearly all of it.
+**No proven edge so far. Do not trade these strategies.** One intraday version is promising but unconfirmed (see Phase 7).
+- Holding monthly straddles for days: NIFTY options were slightly overpriced (average IV 13.5%, against 12.2% realised during the trades), so selling straddles earned money before costs. Costs used up nearly all of it.
 - The GARCH forecast did not pick better trades than always selling.
 - Selling only while India VIX is falling did not help either, in the backtest or in 14 years of earlier data.
 - All backtest results are for 1 Oct 2024 to 29 May 2026. Data from 1 June 2026 is held back for one final test, which has not been run.
@@ -17,6 +17,7 @@ Forecast NIFTY volatility with GARCH(1,1), compare it with option implied volati
 | 4 | Backtest the straddle strategy, with costs | Development period done; final test not run |
 | 5 | Same trades, delta-hedged daily with futures | Development period done; final test not run |
 | 6 | Sell only while India VIX is falling | Development period done; final test not run |
+| 7 | Intraday: sell weekly straddles at 09:20, close at 15:15 | Development period done; final test not run |
 
 ## Method
 For each day a new trade is possible:
@@ -85,6 +86,23 @@ Development period, 10 lots, net index points per unit after costs:
 
 Check on earlier data, 2010 to September 2024: no option prices exist for this period, so the gain from selling is approximated from VIX and NIFTY, in volatility points over 5 sessions. It was 0.53 when VIX was falling and 0.65 when it was not (t = -0.5, no reliable difference). The result does not support doing the opposite either.
 
+## Intraday strategy
+1-minute data, nearest weekly expiry, 404 sessions, 10 lots. Decided on the 09:19 close, filled at the 09:20 open, closed at the 15:15 open. Costs include 0.5% slippage per order, doubled on stops. Rules are in `phase7_intraday.py`.
+
+| Version | Trades | Net points | Per trade (95% range) | Sharpe | Worst day |
+|---|---|---|---|---|---|
+| Sell every day | 404 | +743 | +2 (-5 to +9) | 0.42 | -409 |
+| Sell every day, 30% stop per leg | 404 | -561 | -1 (-7 to +4) | -0.41 | -148 |
+| Sell only if IV > GARCH forecast | 169 | +2,248 | +13 (+2 to +25) | 1.80 | -271 |
+| **IV > GARCH, 30% stop per leg (main)** | 169 | **+277** | +2 (-8 to +12) | 0.25 | -148 |
+| Buy every day | 404 | -3,332 | -8 (-15 to -1) | -1.89 | -256 |
+
+**The main version roughly breaks even.** A stop was hit on 86% of its trading days, and the stops cost more than they saved.
+
+**"IV > GARCH, no stop" is a lead, not a proven strategy.** It was a comparison version, picked out after seeing the results.
+- For: profitable at every threshold tried (0.9 to 1.2 times the forecast), exit time (12:00 to 15:25) and slippage level (0 to 1%). Only 0.3% of random day selections did as well. Results improve as IV rises above the forecast.
+- Against: 81% of the profit came from January to June 2025, and January to May 2026 lost 108 points over 60 trades. About 20 strategy versions have been tested on these dates, so one good-looking result is expected by luck. A simpler filter (IV above the last 21 days' volatility) did about as well. Profit shrinks when entry is later. Without a stop, the loss on a sudden large move has no limit.
+
 ## Data
 Market data is not included in this repository: it comes from Upstox and may not be ours to redistribute. `straddle_garch/data/clean/DATA_DICTIONARY.md` explains every column, check and known limit. To build the tables with your own Upstox Plus account:
 
@@ -95,5 +113,7 @@ Market data is not included in this repository: it comes from Upstox and may not
     python straddle_garch/phase4_backtest.py      # development period only
     python straddle_garch/phase5_hedged.py        # development period only
     python straddle_garch/phase6_vix_filter.py    # development period only
+    python straddle_garch/phase7_get_intraday.py  # needs the token file
+    python straddle_garch/phase7_intraday.py
 
 Never commit a token. Files with "token" in the name are ignored by git.
